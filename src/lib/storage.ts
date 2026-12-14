@@ -125,9 +125,10 @@ export function isAppData(value: unknown): value is AppData {
 
 export function loadAppData(storage?: Storage): AppDataLoadResult {
   const fallback = createDefaultData();
+  let raw: string | null = null;
   try {
     const target = storage ?? window.localStorage;
-    const raw = target.getItem(STORAGE_KEY);
+    raw = target.getItem(STORAGE_KEY);
     if (!raw) return { data: fallback, warning: null };
     const parsed: unknown = JSON.parse(raw);
     if (isAppData(parsed)) return { data: parsed, warning: null };
@@ -140,6 +141,7 @@ export function loadAppData(storage?: Storage): AppDataLoadResult {
     return {
       data: fallback,
       warning: 'خواندن اطلاعات مرورگر ممکن نشد؛ برنامه با داده خالی باز شد.',
+      ...(raw !== null ? { corruptRaw: raw } : {}),
     };
   }
 }
