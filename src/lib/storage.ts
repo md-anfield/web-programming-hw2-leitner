@@ -33,7 +33,7 @@ function isString(value: unknown): value is string {
 }
 
 function isFiniteNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value);
+  return typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 8.64e15;
 }
 
 function isDeck(value: unknown): value is Deck {
@@ -48,9 +48,10 @@ function isDeck(value: unknown): value is Deck {
 function isCard(value: unknown): value is Flashcard {
   if (!isRecord(value)) return false;
   const clozeFieldsValid =
-    (value.clozeGroupId === undefined || isString(value.clozeGroupId)) &&
-    (value.clozeKey === undefined || isString(value.clozeKey)) &&
-    (value.clozeSource === undefined || isString(value.clozeSource));
+    (value.clozeGroupId === undefined && value.clozeKey === undefined && value.clozeSource === undefined) ||
+    (isString(value.clozeGroupId) && value.clozeGroupId.trim().length > 0 &&
+      isString(value.clozeKey) && value.clozeKey.trim().length > 0 &&
+      isString(value.clozeSource) && value.clozeSource.trim().length > 0);
   return (
     isString(value.id) && value.id.length > 0 &&
     isString(value.deckId) && value.deckId.length > 0 &&
@@ -101,8 +102,8 @@ export function isAppData(value: unknown): value is AppData {
   if (!(value.activeSession === null || isStudySession(value.activeSession))) return false;
   if (!(value.lastResult === null || isStudyResult(value.lastResult))) return false;
 
-  const decks = value.decks as Deck[];
-  const cards = value.cards as Flashcard[];
+  const decks = value.decks;
+  const cards = value.cards;
   const deckIds = new Set(decks.map((deck) => deck.id));
   const cardIds = new Set(cards.map((card) => card.id));
   if (deckIds.size !== decks.length || cardIds.size !== cards.length) return false;

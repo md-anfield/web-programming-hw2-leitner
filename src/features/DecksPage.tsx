@@ -5,6 +5,7 @@ import { createClozeCards, parseClozeText, syncClozeCards } from '../lib/cloze';
 import { formatRelativeReview } from '../lib/date';
 import { getDueCount } from '../lib/leitner';
 import { Modal } from '../components/Modal';
+import { reconcileSession } from '../lib/session';
 
 type Notice = (message: string, tone?: 'success' | 'error' | 'info') => void;
 type DataUpdater = (updater: (current: AppData) => AppData) => void;
@@ -34,6 +35,7 @@ export function DecksPage({ data, updateData, selectedDeckId, onSelectDeck, onSt
 
   const selectedDeck = data.decks.find((deck) => deck.id === selectedDeckId) ?? null;
   const deckCards = useMemo(() => data.cards.filter((card) => card.deckId === selectedDeckId), [data.cards, selectedDeckId]);
+  const nextReview = deckCards.filter((card) => card.nextReviewAt > now).sort((a, b) => a.nextReviewAt - b.nextReviewAt)[0];
   const filteredDecks = data.decks.filter((deck) => deck.name.toLocaleLowerCase('fa-IR').includes(deckSearch.trim().toLocaleLowerCase('fa-IR')));
 
   const saveDeck = () => {
@@ -114,10 +116,10 @@ export function DecksPage({ data, updateData, selectedDeckId, onSelectDeck, onSt
     if (clozeModal.groupId) {
       const groupCards = data.cards.filter((card) => card.clozeGroupId === clozeModal.groupId);
       const updatedGroup = syncClozeCards(groupCards, clozeModal.source, selectedDeck.id);
-      updateData((current) => ({
-        ...current,
-        cards: [...current.cards.filter((card) => card.clozeGroupId !== clozeModal.groupId), ...updatedGroup],
-      }));
+      updateData((current) => {
+        const cards = [...current.cards.filter((card) => card.clozeGroupId !== clozeModal.groupId), ...updatedGroup];
+        return { ...current, cards, activeSession: reconcileSession(current.activeSession, cards) };
+      });
       notify('کارت‌های جای خالی به‌روزرسانی شدند؛ وضعیت مرور کارت‌های باقی‌مانده حفظ شد.', 'success');
     } else {
       const newCards = createClozeCards(clozeModal.source, selectedDeck.id);
@@ -128,22 +130,20 @@ export function DecksPage({ data, updateData, selectedDeckId, onSelectDeck, onSt
   };
 
   const deleteCard = (card: Flashcard) => {
+    if (data.activeSession?.deckId === card.deckId) { notify('برای حذف کارت‌های این مجموعه، ابتدا جلسه مطالعه را پایان بده.', 'info'); return; }
     const isGroup = Boolean(card.clozeGroupId);
     const targetIds = isGroup ? data.cards.filter((item) => item.clozeGroupId === card.clozeGroupId).map((item) => item.id) : [card.id];
     const confirmed = window.confirm(isGroup ? 'همه کارت‌های این متن جای خالی حذف شوند؟' : 'این فلش‌کارت حذف شود؟');
     if (!confirmed) return;
-    updateData((current) => ({
-      ...current,
-      cards: current.cards.filter((item) => !targetIds.includes(item.id)),
-      activeSession: current.activeSession && current.activeSession.deckId === card.deckId ? {
-        ...current.activeSession,
-        cardIds: current.activeSession.cardIds.filter((id, index) => index < current.activeSession!.currentIndex || !targetIds.includes(id)),
-      } : current.activeSession,
-    }));
+    updateData((current) => {
+      const cards = current.cards.filter((item) => !targetIds.includes(item.id));
+      return { ...current, cards, activeSession: reconcileSession(current.activeSession, cards) };
+    });
     notify('کارت حذف شد.', 'success');
   };
 
   const editCard = (card: Flashcard) => {
+    if (data.activeSession?.deckId === card.deckId) { notify('برای ویرایش کارت‌های این مجموعه، ابتدا جلسه مطالعه را پایان بده.', 'info'); return; }
     if (card.clozeGroupId) {
       const groupCards = data.cards.filter((item) => item.clozeGroupId === card.clozeGroupId);
       setClozeModal({ groupId: card.clozeGroupId, source: groupCards[0]?.clozeSource ?? card.question });
@@ -181,7 +181,7 @@ export function DecksPage({ data, updateData, selectedDeckId, onSelectDeck, onSt
     <div className="page-stack">
       <div className="breadcrumb-row"><button className="text-button" type="button" onClick={() => onSelectDeck(null)}>← برگشت به مجموعه‌ها</button><span className="breadcrumb-separator">/</span><span>{selectedDeck.name}</span></div>
       <section className="deck-detail-hero">
-        <div><span className="eyebrow">مجموعه مطالعاتی</span><h1>{selectedDeck.name}</h1><p>{deckCards.length.toLocaleString('fa-IR')} فلش‌کارت · {getDueCount(data.cards, selectedDeck.id, now).toLocaleString('fa-IR')} کارت آماده مرور</p></div>
+        <div><span className="eyebrow">مجموعه مطالعاتی</span><h1>{selectedDeck.name}</h1><p>{deckCards.length.toLocaleString('fa-IR')} فلش‌کارت · {getDueCount(data.cards, selectedDeck.id, now).toLocaleString('fa-IR')} کارت آماده مرور</p>{getDueCount(data.cards, selectedDeck.id, now) === 0 && nextReview ? <p>نزدیک‌ترین مرور: {formatRelativeReview(nextReview.nextReviewAt, now)}</p> : null}</div>
         <div className="detail-actions"><button className="button button-primary" type="button" disabled={getDueCount(data.cards, selectedDeck.id, now) === 0} onClick={() => onStartSession(selectedDeck.id, false)}>شروع مطالعه</button><button className="button button-outline" type="button" disabled={getDueCount(data.cards, selectedDeck.id, now) === 0} onClick={() => onStartSession(selectedDeck.id, true)}>مطالعه زمان‌دار</button><button className="button button-ghost" type="button" onClick={() => onStartQuiz(selectedDeck.id)}>آزمون نوشتاری</button></div>
       </section>
       <div className="section-heading cards-heading"><div><span className="eyebrow">محتوای مجموعه</span><h2>فلش‌کارت‌ها</h2></div><div className="detail-actions"><button className="button button-outline" type="button" onClick={() => setClozeModal({ groupId: null, source: '' })}>＋ کارت جای خالی</button><button className="button button-primary" type="button" onClick={() => setCardModal({ id: null, question: '', answer: '' })}>＋ کارت جدید</button></div></div>

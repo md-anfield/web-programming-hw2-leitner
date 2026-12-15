@@ -9,8 +9,8 @@ export interface CardTransition {
 
 export function getNextBox(currentBox: BoxNumber, correct: boolean): BoxNumber {
   if (!correct) return 1;
-  if (currentBox === 5) return 5;
-  return (currentBox + 1) as BoxNumber;
+  const next: Record<BoxNumber, BoxNumber> = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 5 };
+  return next[currentBox];
 }
 
 export function calculateCardTransition(

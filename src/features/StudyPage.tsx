@@ -35,6 +35,7 @@ export function StudyPage({ data, updateData, onFinish, now, notify, onGoToDecks
   const [redoStack, setRedoStack] = useState<ResponseAction[]>([]);
   const responseLocked = useRef(false);
   const timeoutLocked = useRef(false);
+  const deadlineRef = useRef<number | null>(null);
   const finishedSessionId = useRef<string | null>(null);
 
   useEffect(() => {
@@ -42,6 +43,8 @@ export function StudyPage({ data, updateData, onFinish, now, notify, onGoToDecks
     responseLocked.current = false;
     timeoutLocked.current = false;
   }, [session?.id, session?.currentIndex]);
+
+  useEffect(() => { setUndoStack([]); setRedoStack([]); }, [session?.id]);
 
   useEffect(() => {
     if (session && session.currentIndex >= session.cardIds.length && finishedSessionId.current !== session.id) {
@@ -56,6 +59,10 @@ export function StudyPage({ data, updateData, onFinish, now, notify, onGoToDecks
     if (!session || !currentCard || responseLocked.current) return;
     responseLocked.current = true;
     const answeredAt = Date.now();
+    if (session.timed && deadlineRef.current !== null && answeredAt >= deadlineRef.current) {
+      correct = false;
+      timedOut = true;
+    }
     const cardAfter = applyCardAnswer(currentCard, correct, answeredAt, data.settings.reviewUnit);
     const sessionAfter: StudySession = {
       ...session,
@@ -66,11 +73,10 @@ export function StudyPage({ data, updateData, onFinish, now, notify, onGoToDecks
       changedCardCount: session.changedCardCount + (cardAfter.box !== currentCard.box ? 1 : 0),
     };
 
-    updateData((current) => ({
-      ...current,
-      cards: current.cards.map((card) => card.id === cardAfter.id ? cardAfter : card),
-      activeSession: sessionAfter,
-    }));
+    updateData((current) => {
+      if (current.activeSession?.id !== session.id || current.activeSession.currentIndex !== session.currentIndex) return current;
+      return { ...current, cards: current.cards.map((card) => card.id === cardAfter.id ? cardAfter : card), activeSession: sessionAfter };
+    });
 
     if (!session.timed && !timedOut) {
       setUndoStack((items) => [...items, { cardBefore: currentCard, cardAfter, sessionBefore: session, sessionAfter }]);
@@ -79,11 +85,12 @@ export function StudyPage({ data, updateData, onFinish, now, notify, onGoToDecks
     setShowAnswer(false);
     if (timedOut) notify('زمان این کارت تمام شد؛ پاسخ نادرست ثبت شد.', 'info');
 
-  }, [currentCard, data.settings.reviewUnit, notify, onFinish, session, updateData]);
+  }, [currentCard, data.settings.reviewUnit, notify, session, updateData]);
 
   useEffect(() => {
     if (!session?.timed || !currentCard) return undefined;
     const deadline = Date.now() + data.settings.timerSeconds * 1000;
+    deadlineRef.current = deadline;
     setRemainingSeconds(data.settings.timerSeconds);
     const intervalId = window.setInterval(() => {
       const secondsLeft = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
@@ -93,7 +100,11 @@ export function StudyPage({ data, updateData, onFinish, now, notify, onGoToDecks
         answerCurrent(false, true);
       }
     }, 100);
-    return () => window.clearInterval(intervalId);
+    const onVisible = () => {
+      if (Date.now() >= deadline && !timeoutLocked.current) { timeoutLocked.current = true; answerCurrent(false, true); }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { window.clearInterval(intervalId); document.removeEventListener('visibilitychange', onVisible); deadlineRef.current = null; };
   }, [answerCurrent, currentCard, data.settings.timerSeconds, session?.currentIndex, session?.id, session?.timed]);
 
   const undo = () => {

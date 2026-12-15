@@ -19,13 +19,14 @@ interface ToastState {
 
 export default function App() {
   const { data, updateData, replaceData, storageWarning, setStorageWarning } = useAppData();
-  const [page, setPage] = useState<PageKey>('dashboard');
+  const [page, setPage] = useState<PageKey>(data.activeSession ? 'study' : 'dashboard');
   const [selectedDeckId, setSelectedDeckId] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
-  const [now, setNow] = useState(Date.now());
+  const [, setNow] = useState(Date.now());
+  const now = Date.now();
 
   useEffect(() => {
-    const intervalId = window.setInterval(() => setNow(Date.now()), 30_000);
+    const intervalId = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => window.clearInterval(intervalId);
   }, []);
 
@@ -64,7 +65,12 @@ export default function App() {
   }, [data.decks, notify, updateData]);
 
   const startSession = useCallback((deckId: string, timed: boolean) => {
+    const dueCards = getDueCards(data.cards, deckId, Date.now());
     const currentSession = data.activeSession;
+    if (!dueCards.length && currentSession?.deckId !== deckId) {
+      notify('در این مجموعه کارتی برای مرور نرسیده است.', 'info');
+      return;
+    }
     if (currentSession) {
       if (currentSession.deckId === deckId) {
         setPage('study');
@@ -75,7 +81,6 @@ export default function App() {
       finishSession(currentSession);
     }
 
-    const dueCards = getDueCards(data.cards, deckId, Date.now());
     if (dueCards.length === 0) {
       notify('در این مجموعه کارتی برای مرور نرسیده است.', 'info');
       return;
@@ -125,7 +130,7 @@ export default function App() {
       {page === 'dashboard' ? <DashboardPage data={data} now={now} onNavigate={navigate} onStartSession={startSession} /> : null}
       {page === 'decks' ? <DecksPage data={data} updateData={updateData} selectedDeckId={selectedDeckId} onSelectDeck={setSelectedDeckId} onStartSession={startSession} onStartQuiz={(deckId) => { setSelectedDeckId(deckId); setPage('quiz'); }} now={now} notify={notify} /> : null}
       {page === 'cards' ? <CardsPage data={data} now={now} /> : null}
-      {page === 'study' ? <StudyPage data={data} updateData={updateData} onFinish={finishSession} notify={notify} onGoToDecks={() => setPage('decks')} selectedDeckId={selectedDeckId} now={now} /> : null}
+      <div hidden={page !== 'study'}><StudyPage data={data} updateData={updateData} onFinish={finishSession} notify={notify} onGoToDecks={() => setPage('decks')} selectedDeckId={selectedDeckId} now={now} /></div>
       {page === 'quiz' ? <QuizPage data={data} selectedDeckId={selectedDeckId} onSelectDeck={setSelectedDeckId} /> : null}
       {page === 'settings' ? <SettingsPage data={data} updateData={updateData} onImport={importPayload} storageWarning={storageWarning} notify={notify} /> : null}
       {storageWarning && page !== 'settings' ? <div className="storage-warning-banner">{storageWarning}<button type="button" onClick={() => setStorageWarning(null)}>×</button></div> : null}
