@@ -1,3 +1,0 @@
-Tab switch events: []
-Timed expiry while second tab was active: PASS
-remaining card: 1

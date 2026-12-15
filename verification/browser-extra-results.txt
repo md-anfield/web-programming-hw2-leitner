@@ -1,9 +1,0 @@
-B Yekan regular and bold loaded: PASS
-blank forms, duplicate deck names, deck rename: PASS
-undo then new answer clears redo; early termination leaves remaining cards unchanged: PASS
-timed reload resets current card; undo disabled in timed mode: PASS
-cascade deletion removes cards and unfinished session: PASS
-actual browser JSON download: PASS
-export JSON blob contents and filename: PASS (download intercepted)
-no-due start disabled and nearest review shown: PASS
-browser page errors: none
