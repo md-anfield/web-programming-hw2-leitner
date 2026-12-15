@@ -1,0 +1,11 @@
+Source: student-provided Windows terminal output and screenshots in the conversation, 2026-12-15.
+Node.js 26.15.0; npm 11.21.3; Git 2.56.1.windows.2
+After npm install -D --save-exact vitest@5.1.2: found 0 vulnerabilities (installation audit).
+npm run typecheck: passed, tsc -b --pretty, no diagnostics.
+npm test: Vitest 5.1.2, 4/4 test files, 22/22 tests; 372 ms.
+  leitner 6; session 5; storage 7; cloze 4.
+npm run build: Vite 6.4.6, 43 modules transformed, built in 742 ms.
+npm run dev: Vite ready in 417 ms at localhost:5173.
+Student screenshot: normal session 2 correct, 2 incorrect, 50%, 2 changed boxes, 4 cards, 01:47 duration.
+Student screenshot: malformed LocalStorage recovered with empty data and visible warning; application remains operational.
+The final standalone npm audit output was not supplied; npm installation audit reported zero.
