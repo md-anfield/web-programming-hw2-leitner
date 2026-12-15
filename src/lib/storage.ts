@@ -94,6 +94,23 @@ function isStudyResult(value: unknown): value is StudyResult {
   );
 }
 
+
+function hasValidClozeGroups(cards: Flashcard[]): boolean {
+  const groups = new Map<string, { deckId: string; source: string; keys: Set<string> }>();
+  for (const card of cards) {
+    if (!card.clozeGroupId) continue;
+    if (!card.clozeSource || !card.clozeKey) return false;
+    const group = groups.get(card.clozeGroupId);
+    if (!group) {
+      groups.set(card.clozeGroupId, { deckId: card.deckId, source: card.clozeSource, keys: new Set([card.clozeKey]) });
+    } else {
+      if (group.deckId !== card.deckId || group.source !== card.clozeSource || group.keys.has(card.clozeKey)) return false;
+      group.keys.add(card.clozeKey);
+    }
+  }
+  return true;
+}
+
 export function isAppData(value: unknown): value is AppData {
   if (!isRecord(value) || value.version !== 1) return false;
   if (!Array.isArray(value.decks) || !value.decks.every(isDeck)) return false;
@@ -109,7 +126,7 @@ export function isAppData(value: unknown): value is AppData {
   if (deckIds.size !== decks.length || cardIds.size !== cards.length) return false;
   const deckNames = decks.map((deck) => deck.name.trim().toLocaleLowerCase('fa-IR'));
   if (new Set(deckNames).size !== deckNames.length) return false;
-  if (!cards.every((card) => deckIds.has(card.deckId))) return false;
+  if (!cards.every((card) => deckIds.has(card.deckId)) || !hasValidClozeGroups(cards)) return false;
   if (value.activeSession) {
     const session = value.activeSession;
     if (!deckIds.has(session.deckId) || session.currentIndex > session.cardIds.length) return false;
@@ -200,7 +217,8 @@ export function parseImportPayload(raw: string): { payload: ImportPayload | null
   if (!cards.every((card) => deckIds.has(card.deckId))) {
     return { payload: null, error: 'حداقل یک کارت به مجموعه‌ای وصل است که در فایل وجود ندارد.' };
   }
-  if (!isString(parsed.exportedAt)) {
+  if (!hasValidClozeGroups(cards)) return { payload: null, error: 'اطلاعات گروه کارت‌های جای خالی ناسازگار است.' };
+  if (!isString(parsed.exportedAt) || !Number.isFinite(Date.parse(parsed.exportedAt))) {
     return { payload: null, error: 'زمان خروجی فایل معتبر نیست.' };
   }
 

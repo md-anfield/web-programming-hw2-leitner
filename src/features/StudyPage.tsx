@@ -36,6 +36,7 @@ export function StudyPage({ data, updateData, onFinish, now, notify, onGoToDecks
   const responseLocked = useRef(false);
   const timeoutLocked = useRef(false);
   const deadlineRef = useRef<number | null>(null);
+  const deadlineKeyRef = useRef<string | null>(null);
   const finishedSessionId = useRef<string | null>(null);
 
   useEffect(() => {
@@ -88,10 +89,13 @@ export function StudyPage({ data, updateData, onFinish, now, notify, onGoToDecks
   }, [currentCard, data.settings.reviewUnit, notify, session, updateData]);
 
   useEffect(() => {
-    if (!session?.timed || !currentCard) return undefined;
-    const deadline = Date.now() + data.settings.timerSeconds * 1000;
+    if (!session?.timed || !currentCard) { deadlineRef.current = null; deadlineKeyRef.current = null; return undefined; }
+    const key = `${session.id}:${session.currentIndex}:${currentCard.id}`;
+    const deadline = deadlineKeyRef.current === key && deadlineRef.current !== null
+      ? deadlineRef.current : Date.now() + data.settings.timerSeconds * 1000;
+    deadlineKeyRef.current = key;
     deadlineRef.current = deadline;
-    setRemainingSeconds(data.settings.timerSeconds);
+    setRemainingSeconds(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
     const intervalId = window.setInterval(() => {
       const secondsLeft = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       setRemainingSeconds(secondsLeft);
@@ -104,7 +108,7 @@ export function StudyPage({ data, updateData, onFinish, now, notify, onGoToDecks
       if (Date.now() >= deadline && !timeoutLocked.current) { timeoutLocked.current = true; answerCurrent(false, true); }
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => { window.clearInterval(intervalId); document.removeEventListener('visibilitychange', onVisible); deadlineRef.current = null; };
+    return () => { window.clearInterval(intervalId); document.removeEventListener('visibilitychange', onVisible); };
   }, [answerCurrent, currentCard, data.settings.timerSeconds, session?.currentIndex, session?.id, session?.timed]);
 
   const undo = () => {
