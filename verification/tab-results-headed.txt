@@ -1,0 +1,1 @@
+Chromium with virtual display: second tab opened and brought to front for 7 seconds after the first card had been displayed for 9 seconds. Timed-out answer count reached 1 and card advanced (assertion passed). No visibilitychange events observed; hidden/visible event behavior was not verified.
