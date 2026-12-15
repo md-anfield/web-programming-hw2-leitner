@@ -9,3 +9,5 @@ npm run dev: Vite ready in 417 ms at localhost:5173.
 Student screenshot: normal session 2 correct, 2 incorrect, 50%, 2 changed boxes, 4 cards, 01:47 duration.
 Student screenshot: malformed LocalStorage recovered with empty data and visible warning; application remains operational.
 The final standalone npm audit output was not supplied; npm installation audit reported zero.
+
+Follow-up confirmation: user explicitly reports F5 reload and session restoration succeeded. Uploaded project archive contained lockfile v3 (137 dependency entries plus root); root dependency declarations matched package.json. Both BYekan fonts were present and identical to the supplied originals. Application source matched the previous tested snapshot byte-for-byte.
