@@ -13,7 +13,7 @@ export function parseClozeText(source: string): { tokens: ClozeToken[]; error: s
   }
 
   const withoutValidTokens = trimmed.replace(CLOZE_PATTERN, '');
-  if (withoutValidTokens.includes('[[') || withoutValidTokens.includes(']]')) {
+  if (withoutValidTokens.includes('[[') || withoutValidTokens.includes(']]') || /\[\[\[|\]\]\]/.test(trimmed)) {
     return { tokens: [], error: 'ساختار جای خالی درست نیست؛ هر جای خالی باید به شکل [[پاسخ]] باشد.' };
   }
 

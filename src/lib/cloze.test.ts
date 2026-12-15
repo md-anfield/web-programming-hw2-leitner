@@ -14,6 +14,7 @@ describe('Cloze cards', () => {
     expect(parseClozeText('متن بدون جای خالی').error).not.toBeNull();
     expect(parseClozeText('پایتخت [[تهران است').error).not.toBeNull();
     expect(parseClozeText('پایتخت [[]] است').error).not.toBeNull();
+    expect(parseClozeText('[[[تهران]]]').error).not.toBeNull();
   });
 
   it('starts every newly created cloze card in box one', () => {

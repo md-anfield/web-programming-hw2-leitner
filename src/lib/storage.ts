@@ -9,6 +9,7 @@ import type {
   StudySession,
 } from '../types';
 import { isValidBox } from './leitner';
+import { parseClozeText } from './cloze';
 
 export const STORAGE_KEY = 'leitner-box-data-v1';
 export const CORRUPT_BACKUP_KEY = 'leitner-box-corrupt-backup';
@@ -34,6 +35,10 @@ function isString(value: unknown): value is string {
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 8.64e15;
+}
+
+function isCount(value: unknown): value is number {
+  return isFiniteNumber(value) && Number.isInteger(value) && value >= 0;
 }
 
 function isDeck(value: unknown): value is Deck {
@@ -88,27 +93,35 @@ function isStudyResult(value: unknown): value is StudyResult {
   return (
     isString(value.id) && isString(value.deckId) && isString(value.deckName) &&
     isFiniteNumber(value.startedAt) && isFiniteNumber(value.endedAt) &&
-    isFiniteNumber(value.correctCount) && isFiniteNumber(value.wrongCount) &&
-    isFiniteNumber(value.timedOutCount) && isFiniteNumber(value.changedCardCount) &&
-    isFiniteNumber(value.totalCards) && typeof value.timed === 'boolean'
+    isCount(value.correctCount) && isCount(value.wrongCount) &&
+    isCount(value.timedOutCount) && isCount(value.changedCardCount) &&
+    isCount(value.totalCards) && typeof value.timed === 'boolean' &&
+    value.correctCount + value.wrongCount <= value.totalCards &&
+    value.timedOutCount <= value.wrongCount &&
+    value.changedCardCount <= value.correctCount + value.wrongCount &&
+    (value.timed || value.timedOutCount === 0) && value.endedAt >= value.startedAt
   );
 }
 
 
 function hasValidClozeGroups(cards: Flashcard[]): boolean {
-  const groups = new Map<string, { deckId: string; source: string; keys: Set<string> }>();
+  const groups = new Map<string, { deckId: string; source: string; keys: Set<string>; tokens: Map<string, { question: string; answer: string }> }>();
   for (const card of cards) {
     if (!card.clozeGroupId) continue;
     if (!card.clozeSource || !card.clozeKey) return false;
-    const group = groups.get(card.clozeGroupId);
+    let group = groups.get(card.clozeGroupId);
     if (!group) {
-      groups.set(card.clozeGroupId, { deckId: card.deckId, source: card.clozeSource, keys: new Set([card.clozeKey]) });
-    } else {
-      if (group.deckId !== card.deckId || group.source !== card.clozeSource || group.keys.has(card.clozeKey)) return false;
-      group.keys.add(card.clozeKey);
+      const parsed = parseClozeText(card.clozeSource);
+      if (parsed.error) return false;
+      group = { deckId: card.deckId, source: card.clozeSource, keys: new Set<string>(), tokens: new Map(parsed.tokens.map((token) => [token.key, token])) };
+      groups.set(card.clozeGroupId, group);
     }
+    if (group.deckId !== card.deckId || group.source !== card.clozeSource || group.keys.has(card.clozeKey)) return false;
+    const token = group.tokens.get(card.clozeKey);
+    if (!token || token.question !== card.question || token.answer !== card.answer) return false;
+    group.keys.add(card.clozeKey);
   }
-  return true;
+  return [...groups.values()].every((group) => group.keys.size === group.tokens.size);
 }
 
 export function isAppData(value: unknown): value is AppData {
@@ -136,7 +149,7 @@ export function isAppData(value: unknown): value is AppData {
     if (!pendingIds.every((id) => cardIds.has(id) && cards.some((card) => card.id === id && card.deckId === session.deckId))) return false;
     if (!answeredIds.every((id) => !cardIds.has(id) || cards.some((card) => card.id === id && card.deckId === session.deckId))) return false;
     if (session.currentIndex !== session.correctCount + session.wrongCount) return false;
-    if (session.timedOutCount > session.wrongCount || session.changedCardCount > session.currentIndex) return false;
+    if (session.timedOutCount > session.wrongCount || session.changedCardCount > session.currentIndex || (!session.timed && session.timedOutCount !== 0)) return false;
   }
   return true;
 }
