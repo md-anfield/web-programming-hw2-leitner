@@ -1,0 +1,11 @@
+{
+  "format": "leitner-box-export",
+  "version": 1,
+  "exportedAt": "2026-12-15T00:00:00.000Z",
+  "decks": [{"id":"example-deck","name":"برنامه‌سازی وب","createdAt":0,"updatedAt":0}],
+  "cards": [
+    {"id":"example-1","deckId":"example-deck","question":"React چیست؟","answer":"کتابخانه ساخت رابط کاربری","box":1,"nextReviewAt":0,"createdAt":0,"updatedAt":0},
+    {"id":"example-2","deckId":"example-deck","question":"DOM مخفف چیست؟","answer":"Document Object Model","box":1,"nextReviewAt":0,"createdAt":0,"updatedAt":0},
+    {"id":"example-3","deckId":"example-deck","question":"CSS چیست؟","answer":"Cascading Style Sheets","box":1,"nextReviewAt":0,"createdAt":0,"updatedAt":0}
+  ]
+}

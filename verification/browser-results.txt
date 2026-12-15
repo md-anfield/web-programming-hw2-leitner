@@ -1,0 +1,10 @@
+CRUD, cloze creation, reload: PASS
+study, undo/redo, resume, minute schedule, results: PASS
+case-insensitive search + status: PASS
+cloze edit preserves schedule: PASS
+written quiz independent: PASS
+invalid and valid JSON import: PASS
+timed expiry + rapid double-click: PASS
+mobile layout: PASS
+malformed local storage recovery: PASS
+browser page errors: none
