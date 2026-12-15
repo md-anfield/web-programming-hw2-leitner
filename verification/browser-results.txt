@@ -1,3 +1,4 @@
+B Yekan regular and bold loaded: PASS
 CRUD, cloze creation, reload: PASS
 study, undo/redo, resume, minute schedule, results: PASS
 case-insensitive search + status: PASS
@@ -7,4 +8,14 @@ invalid and valid JSON import: PASS
 timed expiry + rapid double-click: PASS
 mobile layout: PASS
 malformed local storage recovery: PASS
+browser page errors: none
+
+--- Additional browser scenarios ---
+B Yekan regular and bold loaded: PASS
+blank forms, duplicate deck names, deck rename: PASS
+undo then new answer clears redo; early termination leaves remaining cards unchanged: PASS
+timed reload resets current card; undo disabled in timed mode: PASS
+cascade deletion removes cards and unfinished session: PASS
+export JSON blob contents and filename: PASS (download intercepted)
+no-due start disabled and nearest review shown: PASS
 browser page errors: none

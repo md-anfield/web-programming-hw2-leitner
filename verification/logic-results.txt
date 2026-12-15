@@ -21,4 +21,8 @@ PASS accepts a valid export payload
 PASS rejects malformed JSON
 PASS rejects cards that reference a missing deck
 PASS rejects duplicate collection names
-TOTAL: 19 passed, 0 failed (Node assert adapter; not Vitest)
+additional data integrity cases
+PASS rejects a card without its box
+PASS accepts a complete cloze group and rejects forged or missing tokens
+PASS rejects corrupt result counts
+TOTAL: 22 passed, 0 failed (Node assert adapter; not Vitest)
